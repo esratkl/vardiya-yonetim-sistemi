@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cypress Test Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-card .stat-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .stat-card.passed .stat-value {
+            color: #4ade80;
+        }
+
+        .stat-card.failed .stat-value {
+            color: #f87171;
+        }
+
+        .stat-card.running .stat-value {
+            color: #60a5fa;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .tests-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tests-section h2 {
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .test-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #60a5fa;
+            transition: all 0.3s;
+        }
+
+        .test-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .test-item.passed {
+            border-left-color: #4ade80;
+        }
+
+        .test-item.failed {
+            border-left-color: #f87171;
+        }
+
+        .test-item.running {
+            border-left-color: #60a5fa;
+            animation: slideIn 0.5s;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .test-name {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .test-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .test-status.pending {
+            background: #94a3b8;
+        }
+
+        .test-status.running {
+            background: #60a5fa;
+        }
+
+        .test-status.passed {
+            background: #4ade80;
+            color: #1e293b;
+        }
+
+        .test-status.failed {
+            background: #f87171;
+            color: #1e293b;
+        }
+
+        .test-details {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .test-error {
+            background: rgba(248, 113, 113, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+
+        .current-test {
+            background: rgba(96, 165, 250, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #60a5fa;
+            text-align: center;
+        }
+
+        .current-test h3 {
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .current-test .test-name {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #60a5fa 0%, #4ade80 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            opacity: 0.7;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>🧪 Cypress Test Dashboard</h1>
+            <p>Test durumunu canlı olarak takip edin</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card" id="totalTests">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Toplam Test</div>
+            </div>
+            <div class="stat-card passed" id="passedTests">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Başarılı</div>
+            </div>
+            <div class="stat-card failed" id="failedTests">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Başarısız</div>
+            </div>
+            <div class="stat-card running" id="runningTests">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Çalışıyor</div>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+        </div>
+
+        <div class="current-test" id="currentTest" style="display: none;">
+            <h3>Şu An Çalışan Test</h3>
+            <div class="test-name" id="currentTestName"></div>
+        </div>
+
+        <div class="tests-section">
+            <h2>Test Detayları</h2>
+            <div id="testsList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">⏳</div>
+                    <p>Testler başlatılmayı bekliyor...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test state management
+        let tests = [];
+        let currentTestIndex = -1;
+        let pollInterval = null;
+
+        // Load test results from JSON file
+        async function loadTestResults() {
+            try {
+                const response = await fetch('/test-results.json?' + new Date().getTime());
+                if (response.ok) {
+                    const data = await response.json();
+                    updateFromResults(data);
+                }
+            } catch (error) {
+                // File might not exist yet, that's okay
+                console.log('Test results not available yet');
+            }
+        }
+
+        function updateFromResults(data) {
+            // Update stats
+            document.getElementById('totalTests').querySelector('.stat-value').textContent = data.total || 0;
+            document.getElementById('passedTests').querySelector('.stat-value').textContent = data.passed || 0;
+            document.getElementById('failedTests').querySelector('.stat-value').textContent = data.failed || 0;
+            document.getElementById('runningTests').querySelector('.stat-value').textContent = data.running || 0;
+
+            // Update current test
+            if (data.currentTest) {
+                document.getElementById('currentTest').style.display = 'block';
+                document.getElementById('currentTestName').textContent = data.currentTest;
+            } else {
+                document.getElementById('currentTest').style.display = 'none';
+            }
+
+            // Update progress
+            const total = data.total || 0;
+            const completed = (data.passed || 0) + (data.failed || 0);
+            const progress = total > 0 ? ((completed / total) * 100).toFixed(0) : 0;
+            const progressFill = document.getElementById('progressFill');
+            progressFill.style.width = `${progress}%`;
+            progressFill.textContent = `${progress}%`;
+
+            // Update tests list
+            tests = data.tests || [];
+            renderTests();
+        }
+
+        // Poll for updates every second
+        function startPolling() {
+            loadTestResults();
+            pollInterval = setInterval(loadTestResults, 1000);
+        }
+
+        function stopPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        }
+
+        // Start polling when page loads
+        startPolling();
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', stopPolling);
+
+        function addTest(name, status = 'pending') {
+            const existingTest = tests.find(t => t.name === name);
+            if (!existingTest) {
+                tests.push({ name, status, error: null });
+                renderTests();
+            }
+        }
+
+        function updateTestStatus(name, status, error = null) {
+            const test = tests.find(t => t.name === name);
+            if (test) {
+                test.status = status;
+                test.error = error;
+                renderTests();
+                updateStats();
+            }
+        }
+
+        function setCurrentTest(name) {
+            document.getElementById('currentTest').style.display = 'block';
+            document.getElementById('currentTestName').textContent = name;
+            addTest(name, 'running');
+        }
+
+        function clearCurrentTest() {
+            document.getElementById('currentTest').style.display = 'none';
+        }
+
+        function renderTests() {
+            const testsList = document.getElementById('testsList');
+            
+            if (tests.length === 0) {
+                testsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⏳</div>
+                        <p>Testler başlatılmayı bekliyor...</p>
+                    </div>
+                `;
+                return;
+            }
+
+            testsList.innerHTML = tests.map(test => {
+                const statusClass = test.status;
+                const statusText = {
+                    'pending': 'Bekliyor',
+                    'running': 'Çalışıyor',
+                    'passed': 'Başarılı',
+                    'failed': 'Başarısız'
+                }[test.status] || test.status;
+
+                return `
+                    <div class="test-item ${statusClass}">
+                        <div class="test-header">
+                            <div class="test-name">${test.name}</div>
+                            <div class="test-status ${statusClass}">${statusText}</div>
+                        </div>
+                        ${test.error ? `
+                            <div class="test-error">
+                                <strong>Hata:</strong> ${test.error.message || JSON.stringify(test.error)}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const total = tests.length;
+            const passed = tests.filter(t => t.status === 'passed').length;
+            const failed = tests.filter(t => t.status === 'failed').length;
+            const running = tests.filter(t => t.status === 'running').length;
+
+            document.getElementById('totalTests').querySelector('.stat-value').textContent = total;
+            document.getElementById('passedTests').querySelector('.stat-value').textContent = passed;
+            document.getElementById('failedTests').querySelector('.stat-value').textContent = failed;
+            document.getElementById('runningTests').querySelector('.stat-value').textContent = running;
+
+            const progress = total > 0 ? ((passed + failed) / total * 100).toFixed(0) : 0;
+            const progressFill = document.getElementById('progressFill');
+            progressFill.style.width = `${progress}%`;
+            progressFill.textContent = `${progress}%`;
+        }
+
+        // Initialize
+        renderTests();
+        updateStats();
+    </script>
+</body>
+</html>
+
