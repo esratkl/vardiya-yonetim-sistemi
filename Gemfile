@@ -49,7 +49,7 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
   
   # Gemfile içinden ekle:
-  gem 'bcrypt', '~> 3.1.7'    # password hashing
+  gem 'bcrypt', '~> 3.1.21'   # password hashing
   gem 'jwt'                   # JSON Web Token (opsiyonel auth token için)
   gem 'active_model_serializers', '~> 0.10.0' # opsiyonel: JSON seri hale getirme
   gem 'rack-cors'             # frontend ile CORS için
